@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="mrbd-web-app-capable" content="yes">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0c1a2a">
+  <title>Glass Hydration Nudge</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <div class="row" id="demo-controls" hidden>
+      <span>Demo: simulated time</span>
+      <button class="btn" id="advance">+5 minutes</button>
+      <button class="btn" id="next-day">+1 day</button>
+    </div>
+    <header class="header">
+      <div class="title">HYDRATE</div>
+      <div class="clock" id="clock">--:--</div>
+    </header>
+
+    <div class="row">
+      <span class="row-label">NUDGE EVERY</span>
+      <div class="btn-group" id="interval-group">
+        <button class="btn selected" data-int="60">60m</button>
+        <button class="btn" data-int="90">90m</button>
+        <button class="btn" data-int="120">120m</button>
+        <button class="btn" data-int="30">30m</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <span class="row-label">QUIET</span>
+      <div class="btn-group" id="quiet-group">
+        <button class="btn selected" data-quiet="night">Night 23-07</button>
+        <button class="btn" data-quiet="sleep">Sleep 22-08</button>
+        <button class="btn" data-quiet="none">None</button>
+      </div>
+    </div>
+
+    <div class="cue">
+      <div style="text-align:center; margin-bottom: 8px;">
+        <div class="cue-muted">WATER TODAY</div>
+        <div class="counter" id="count">0</div>
+        <div class="cue-muted" id="goal-label">of 8 glasses</div>
+      </div>
+      <div class="goal-bar"><span id="goal-progress"></span></div>
+      <div class="counter-row">
+        <button class="btn outline" id="minus">&#8722;1</button>
+        <button class="btn accent big" id="plus">+1 GLASS</button>
+        <button class="btn outline" id="plus10">+2</button>
+      </div>
+
+      <div style="margin-top:14px;">
+        <div class="cue-muted">NEXT NUDGE</div>
+        <div class="cue-text" id="tip-text">Tap START to begin nudges.</div>
+        <div class="countdown" id="countdown">00:00</div>
+        <div class="progress"><span id="nudge-progress"></span></div>
+        <div class="quiet-badge" id="quiet-badge"></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn accent" id="start-btn">START</button>
+      <button class="btn outline" id="reset-btn">RESET</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">RECENT NUDGES</div>
+      <ul class="history" id="history"></ul>
+    </div>
+
+    <footer>
+      <div class="disclaimer">General wellness estimates; not medical advice. No camera/mic in V1. State stays on your device.</div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    var H = (typeof window !== "undefined") && window.Hydrate;
+    if (!H) return;
+
+    var demo = document.body.hasAttribute("data-demo");
+    var STORE = demo ? "hydration-nudge-demo-v1" : "hydration-nudge-v1";
+    var clock = demo ? H.manualClock(Date.now() / 1000) : H.defaultClock();
+    var s = H.createScheduler(demo ? 5 : 60, demo ? "none" : "night", clock); // nudge schedule
+    var log = H.createLog(8, clock);                // water-glass log
+    var tickTimer = null;
+    var bc = null;
+    try { if (!demo && typeof BroadcastChannel !== "undefined") bc = new BroadcastChannel("av-glass"); } catch (e) {}
+
+    var $ = function (id) { return document.getElementById(id); };
+    var clockEl = $("clock");
+    var cueText = $("tip-text");
+    var countdown = $("countdown");
+    var nudgeProgress = $("nudge-progress");
+    var quietBadge = $("quiet-badge");
+    var startBtn = $("start-btn");
+    var resetBtn = $("reset-btn");
+    var countEl = $("count");
+    var goalLabel = $("goal-label");
+    var goalProgress = $("goal-progress");
+    var historyEl = $("history");
+    var intGroup = $("interval-group");
+    var quietGroup = $("quiet-group");
+    var plus = $("plus");
+    var plus10 = $("plus10");
+    var minus = $("minus");
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function fmtRemaining(rem) {
+      var m = Math.floor(rem / 60); var sc = Math.floor(rem % 60);
+      return pad2(m) + ":" + pad2(sc);
+    }
+
+    function save() {
+      try { localStorage.setItem(STORE, JSON.stringify({ sched: s.toState(), log: log.toJSON() })); } catch (e) {}
+    }
+    function restore() {
+      try {
+        var str = localStorage.getItem(STORE);
+        if (str) {
+          var snap = JSON.parse(str);
+          if (snap.sched) { s.fromState(snap.sched); if (s.status === "active") s.pause(); }
+          if (snap.log) { log.fromJSON(snap.log); }
+        }
+      } catch (e) {}
+      if (log.day !== H.dayOf(clock.now())) log.reset();
+    }
+
+    function render() {
+      clockEl.textContent = H.formatHM(clock.now());
+
+      countEl.textContent = String(log.count);
+      goalLabel.textContent = "of " + log.goal + " glasses";
+      goalProgress.style.width = Math.round(log.fraction * 100) + "%";
+
+      var rest = s.currentRest();
+      countdown.textContent = fmtRemaining(rest.remaining);
+      nudgeProgress.style.width = Math.round(rest.fraction * 100) + "%";
+      quietBadge.style.display = rest.quieted ? "block" : "none";
+      if (rest.quieted) quietBadge.textContent = "Quiet hours \u2014 nudges paused";
+
+      if (s.status === "idle") {
+        cueText.textContent = "Tap START to begin nudges.";
+      } else {
+        cueText.textContent = s.currentTip() || s.nextTip();
+      }
+
+      if (s.status === "active") { startBtn.textContent = "PAUSE"; startBtn.classList.add("selected"); }
+      else { startBtn.textContent = "START"; startBtn.classList.remove("selected"); }
+
+      [intGroup, quietGroup].forEach(function (group) {
+        group.querySelectorAll("button").forEach(function (button) {
+          var selected = group === intGroup ? Number(button.getAttribute("data-int")) === s.interval : button.getAttribute("data-quiet") === s.quietLabel;
+          button.classList.toggle("selected", selected);
+          button.setAttribute("aria-pressed", String(selected));
+        });
+      });
+      renderHistory();
+    }
+
+    function renderHistory() {
+      var items = s.history.slice(-8).reverse();
+      if (!items.length) { historyEl.innerHTML = '<li class="cue-muted">No nudges fired yet.</li>'; return; }
+      var html = "";
+      for (var i = 0; i < items.length; i++) {
+        var c = items[i];
+        html += '<li><span class="clock">' + H.formatHM(c.t) + '</span> \u00B7 <span class="tip">' + escapeHtml(c.tip) + '</span></li>';
+      }
+      historyEl.innerHTML = html;
+    }
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function (ch) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+      });
+    }
+    function showFired(tip) {
+      cueText.textContent = tip;
+      cueText.style.transition = "none";
+      cueText.style.color = "var(--accent)";
+      setTimeout(function () { cueText.style.color = ""; }, 1400);
+    }
+
+    function tickLoop() {
+      var r = s.tick();
+      if (r && r.fired) { showFired(r.tip); save(); }
+      render();
+    }
+    function startLoop() { if (tickTimer) return; tickTimer = setInterval(tickLoop, 250); }
+
+    startBtn.addEventListener("click", function () {
+      if (s.status === "active") s.pause(); else s.start();
+      render(); save();
+    });
+    resetBtn.addEventListener("click", function () {
+      s.reset();
+      render(); save();
+    });
+
+    function selectIn(groupEl, btn) {
+      var btns = groupEl.querySelectorAll("button");
+      for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("selected", btns[i] === btn);
+    }
+    intGroup.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.tagName === "BUTTON") {
+        s.setInterval(parseInt(t.getAttribute("data-int"), 10));
+        selectIn(intGroup, t);
+        render(); save();
+      }
+    });
+    quietGroup.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t.tagName === "BUTTON") {
+        s.setQuiet(t.getAttribute("data-quiet"));
+        selectIn(quietGroup, t);
+        render(); save();
+      }
+    });
+
+    plus.addEventListener("click", function () { log.add(); render(); save(); });
+    plus10.addEventListener("click", function () { log.add(2); render(); save(); });
+    minus.addEventListener("click", function () { log.add(-1); render(); save(); });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.repeat || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      if (e.key === " ") { e.preventDefault(); startBtn.click(); }
+      else if (e.key === "Escape") { e.preventDefault(); resetBtn.click(); }
+    });
+
+    if (bc) {
+      bc.addEventListener("message", function (e) {
+        var msg = e.data || {};
+        if (msg && msg.cmd === "ping") {
+          bc.postMessage({ v: 1, source: "hydration-nudge", app: "hydration-nudge", cmd: "pong",
+            payload: { status: s.status, interval: s.interval, quietLabel: s.quietLabel, tipIndex: s.lastTip, nextDue: s.nextDue, glasses: log.count } });
+        }
+      });
+    }
+
+    if (!demo && typeof navigator !== "undefined" && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+
+    if (demo) {
+      $("demo-controls").hidden = false;
+      $("advance").addEventListener("click", function () { clock.advance(300); tickLoop(); });
+      $("next-day").addEventListener("click", function () { clock.advance(86400); tickLoop(); });
+    } else { restore(); }
+    render();
+    startLoop();
+  })();
+  </script>
+</body>
+</html>
