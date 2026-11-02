@@ -1,0 +1,47 @@
+{
+ "HERO": "a water drop glyph with a small fill level line inside",
+ "items": [
+  {
+   "id": "ui-drop",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "The water drop glyph, half full. Glanceable sky-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous sky line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0C1A2A, text #FFFFFF, sky #38BDF8, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Hydrate P0 build, ui set."
+  },
+  {
+   "id": "ui-nudge",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Nudge pulse glyph and a screen-break glyph. Glanceable sky-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous sky line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0C1A2A, text #FFFFFF, sky #38BDF8, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Hydrate P0 build, ui set."
+  },
+  {
+   "id": "ui-quiet-hours",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Quiet hours moon glyph. Glanceable sky-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous sky line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0C1A2A, text #FFFFFF, sky #38BDF8, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Hydrate P0 build, ui set."
+  },
+  {
+   "id": "ui-day-summary",
+   "group": "ui",
+   "w": 1024,
+   "h": 1024,
+   "prompt": "Daily summary with eight small drops. Glanceable sky-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous sky line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0C1A2A, text #FFFFFF, sky #38BDF8, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1024×1024. For the Hydrate P0 build, ui set."
+  },
+  {
+   "id": "store-lifestyle",
+   "group": "store",
+   "w": 768,
+   "h": 1344,
+   "prompt": "Person at a desk drinking water, wearing glasses. Glanceable sky-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous sky line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Full-bleed composition, palette panel #0C1A2A, text #FFFFFF, sky #38BDF8, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 768×1344. For the Hydrate P0 build, store set."
+  },
+  {
+   "id": "vfx-fill",
+   "group": "vfx",
+   "w": 1344,
+   "h": 768,
+   "prompt": "Four-frame drop fill strip. Glanceable sky-accent HUD over real life, calm and sparse, one idea per card; minimal monochrome HUD: white text and luminous sky line glyphs on a dark translucent panel, 2 px strokes and large shapes that read at arm's length on a 600×600 additive glasses display, floating over the wearer's real first-person view. Single subject centred on a plain black background, palette panel #0C1A2A, text #FFFFFF, sky #38BDF8, dim #64748B. Lighting: natural light of the real scene, HUD self-lit with a faint glow. 1344×768. For the Hydrate P0 build, vfx set."
+  }
+ ]
+}
