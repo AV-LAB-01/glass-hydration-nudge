@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Glass Hydration Nudge",
+  "description": "Water nudges in a HUD with quiet hours and a one-tap glass log.",
+  "appearance": {
+    "theme_color": "#0c1a2a",
+    "icon": {
+      "src": "icon-192.png",
+      "type": "monochrome"
+    }
+  }
+}
